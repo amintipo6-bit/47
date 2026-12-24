@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Korg SET Reader</string>
+    <string name="app_subtitle">قارئ ملفات Korg Pa ومستخرج كلمة السر</string>
+    <string name="charset_platform">Cp858 (النظام)</string>
+    <string name="charset_embedded">Cp858 (جدول IBM858 مدمج)</string>
+    <string name="charset_badge_prefix">الترميز:</string>
+
+    <string name="btn_pick_file">اختيار ملف</string>
+    <string name="btn_pick_folder">اختيار مجلد SET</string>
+    <string name="btn_scan_extract">فحص واستخراج كلمة السر</string>
+    <string name="btn_scan_all_folder">فحص جميع ملفات المجلد (%1$d)</string>
+    <string name="btn_copy_password">نسخ كلمة السر</string>
+    <string name="btn_copied">تم النسخ</string>
+    <string name="btn_clear">مسح</string>
+    <string name="btn_show_password">إظهار كلمة السر</string>
+    <string name="btn_hide_password">إخفاء كلمة السر</string>
+    <string name="btn_toggle_theme">تبديل المظهر</string>
+
+    <string name="label_password">كلمة السر المستخرجة</string>
+    <string name="label_selected_file">الملف المحدد</string>
+    <string name="label_folder_files">ملفات مجلد SET</string>
+    <string name="label_scan_results">نتائج فحص المجلد</string>
+    <string name="scan_summary_found">تم العثور على %1$d كلمة سر من أصل %2$d ملف</string>
+    <string name="scan_summary_none">لم يتم العثور على كلمات سر في %1$d ملف</string>
+    <string name="label_large_file_badge">وضع القراءة التدفقية (ملف كبير)</string>
+    <string name="label_preview">معاينة البيانات</string>
+    <string name="label_encoding_meta">الموضع</string>
+    <string name="label_file_size">الحجم</string>
+    <string name="label_lines_read">الأسطر المقروءة</string>
+    <string name="label_raw_slice">المقطع المشفّر</string>
+    <string name="label_char_count">الطول</string>
+
+    <string name="tab_cp858_text">نص Cp858</string>
+    <string name="tab_hex_dump">عرض Hex</string>
+
+    <string name="file_none">لم يتم اختيار ملف بعد</string>
+    <string name="file_none_hint">افتح ملف Korg (مثل GLOBAL) أو اختر مجلد .SET كاملاً لعرض ملفاته وفك ترميزها بـ Cp858.</string>
+    <string name="preview_empty">سيظهر هنا جزء من الملف مفكوكاً بترميز Cp858 بعد الاختيار.</string>
+    <string name="preview_hex_empty">سيظهر هنا تفريغ البايتات الست عشري (Hex) مع عمود Cp858 بعد الاختيار.</string>
+    <string name="preview_limit_note">عرض أول %1$d بايت</string>
+
+    <string name="status_idle">اختر ملفاً أو مجلد Korg SET لبدء القراءة.</string>
+    <string name="status_reading">جارٍ قراءة الملف بترميز Cp858…</string>
+    <string name="status_found">تم استخراج كلمة السر بالطريقة الأصلية</string>
+    <string name="status_not_found_empty">الملف فارغ أو غير قابل للقراءة.</string>
+    <string name="status_not_found_header">بنية الملف لا تطابق صيغة البرنامج القديم (السطر الثالث أقصر من 20 حرفاً).</string>
+    <string name="status_not_found_nul">لم يتم العثور على نهاية حقل الرمز (NUL) في الموضع المتوقع.</string>
+    <string name="status_not_found_decoded">لم يتم استخراج رمز قابل للقراءة من هذا الملف.</string>
+    <string name="status_not_found_parse">تعذر تحليل بنية الملف.</string>
+
+    <string name="badge_ready">جاهز</string>
+    <string name="badge_found">تم الاستخراج</string>
+    <string name="badge_no_password">بلا كلمة سر</string>
+    <string name="badge_error">خطأ</string>
+    <string name="badge_reading">جارٍ القراءة</string>
+
+    <string name="password_copied">تم نسخ كلمة السر إلى الحافظة (محتوى حساس).</string>
+    <string name="error_cannot_open">تعذر فتح الملف المحدد.</string>
+    <string name="error_invalid_folder">المجلد المختار غير صالح.</string>
+    <string name="error_no_set_files">لا يحتوي المجلد على ملفات قابلة للقراءة.</string>
+    <string name="error_file_too_large">حجم الملف يتجاوز الحد الآمن (64 ميجابايت).</string>
+    <string name="error_generic">حدث خطأ غير متوقع أثناء قراءة الملف.</string>
+
+    <string name="cd_app_logo">شعار Korg SET Reader</string>
+    <string name="cd_pick_file">اختيار ملف Korg</string>
+    <string name="cd_pick_folder">اختيار مجلد Korg SET</string>
+    <string name="cd_copy_password">نسخ كلمة السر</string>
+    <string name="cd_clear_selection">مسح الملف الحالي</string>
+    <string name="cd_toggle_theme">تبديل المظهر الفاتح والداكن</string>
+    <string name="cd_password_status">حالة كلمة السر</string>
+    <string name="cd_file_icon">ملف Korg</string>
+    <string name="cd_folder_icon">مجلد SET</string>
+    <string name="cd_preview_copy">نسخ المعاينة</string>
+    <string name="preview_copied">تم نسخ المعاينة إلى الحافظة.</string>
+</resources>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Korg SET Reader</string>
+    <string name="app_subtitle">Korg Pa SET File Reader &amp; Password Extractor</string>
+    <string name="charset_platform">Cp858 (Platform)</string>
+    <string name="charset_embedded">Cp858 (Embedded IBM858 table)</string>
+    <string name="charset_badge_prefix">Encoding:</string>
+
+    <string name="btn_pick_file">Choose File</string>
+    <string name="btn_pick_folder">Choose SET Folder</string>
+    <string name="btn_scan_extract">Scan &amp; Extract Password</string>
+    <string name="btn_scan_all_folder">Scan All Folder Files (%1$d)</string>
+    <string name="btn_copy_password">Copy Password</string>
+    <string name="btn_copied">Copied</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_show_password">Show password</string>
+    <string name="btn_hide_password">Hide password</string>
+    <string name="btn_toggle_theme">Toggle theme</string>
+
+    <string name="label_password">Extracted Password</string>
+    <string name="label_selected_file">Selected File</string>
+    <string name="label_folder_files">SET Folder Files</string>
+    <string name="label_scan_results">Folder Scan Results</string>
+    <string name="scan_summary_found">Found %1$d password(s) across %2$d file(s)</string>
+    <string name="scan_summary_none">No passwords found across %1$d file(s)</string>
+    <string name="label_large_file_badge">Streamed read (large file)</string>
+    <string name="label_preview">Data Inspector</string>
+    <string name="label_encoding_meta">Offset</string>
+    <string name="label_file_size">Size</string>
+    <string name="label_lines_read">Lines Read</string>
+    <string name="label_raw_slice">Encoded Slice</string>
+    <string name="label_char_count">Length</string>
+
+    <string name="tab_cp858_text">Cp858 Text</string>
+    <string name="tab_hex_dump">Hex View</string>
+
+    <string name="file_none">No file selected yet</string>
+    <string name="file_none_hint">Open a Korg file (such as GLOBAL) or choose an entire .SET folder to browse and decode it using Cp858.</string>
+    <string name="preview_empty">A Cp858 decoded preview will appear here after selecting a file.</string>
+    <string name="preview_hex_empty">A hexadecimal byte dump with Cp858 ASCII preview will appear here after selecting a file.</string>
+    <string name="preview_limit_note">Showing first %1$d bytes</string>
+
+    <string name="status_idle">Choose a Korg SET file or folder to start reading.</string>
+    <string name="status_reading">Reading file with Cp858 encoding…</string>
+    <string name="status_found">Password extracted using the legacy algorithm</string>
+    <string name="status_not_found_empty">File is empty or unreadable.</string>
+    <string name="status_not_found_header">File structure does not match the legacy format (line 3 is shorter than 20 characters).</string>
+    <string name="status_not_found_nul">No NUL terminator found for the password field at the expected position.</string>
+    <string name="status_not_found_decoded">No readable password characters were decoded from this file.</string>
+    <string name="status_not_found_parse">Unable to parse the file structure.</string>
+
+    <string name="badge_ready">Ready</string>
+    <string name="badge_found">Found</string>
+    <string name="badge_no_password">No Password</string>
+    <string name="badge_error">Error</string>
+    <string name="badge_reading">Reading</string>
+
+    <string name="password_copied">Password copied to clipboard (marked sensitive).</string>
+    <string name="error_cannot_open">Unable to open the selected file.</string>
+    <string name="error_invalid_folder">Selected folder is invalid.</string>
+    <string name="error_no_set_files">No readable files found in the selected folder.</string>
+    <string name="error_file_too_large">File exceeds the 64 MB safety limit.</string>
+    <string name="error_generic">An unexpected error occurred while reading the file.</string>
+
+    <string name="cd_app_logo">Korg SET Reader logo</string>
+    <string name="cd_pick_file">Choose Korg file</string>
+    <string name="cd_pick_folder">Choose Korg SET folder</string>
+    <string name="cd_copy_password">Copy password</string>
+    <string name="cd_clear_selection">Clear current file</string>
+    <string name="cd_toggle_theme">Toggle light and dark theme</string>
+    <string name="cd_password_status">Password status</string>
+    <string name="cd_file_icon">Korg file</string>
+    <string name="cd_folder_icon">SET folder</string>
+    <string name="cd_preview_copy">Copy preview</string>
+    <string name="preview_copied">Preview copied to clipboard.</string>
+</resources>

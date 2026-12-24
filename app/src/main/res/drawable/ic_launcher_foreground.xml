@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer hardware synth chassis frame -->
+    <path
+        android:fillColor="#172033"
+        android:pathData="M24,31 C24,27.7 26.7,25 30,25 L78,25 C81.3,25 84,27.7 84,31 L84,77 C84,80.3 81.3,83 78,83 L30,83 C26.7,83 24,80.3 24,77 Z" />
+    <!-- Top LCD / Signal bar -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M30,31 L62,31 L62,37 L30,37 Z" />
+    <!-- Emerald status LED dot -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M71,31 A3,3 0 1,1 71,37 A3,3 0 1,1 71,31 Z" />
+    <!-- White piano keys block -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M30,43 L78,43 L78,74 C78,75.7 76.7,77 75,77 L33,77 C31.3,77 30,75.7 30,74 Z" />
+    <!-- Key dividers -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M41.5,43 L42.5,43 L42.5,77 L41.5,77 Z M53.5,43 L54.5,43 L54.5,77 L53.5,77 Z M65.5,43 L66.5,43 L66.5,77 L65.5,77 Z" />
+    <!-- Black sharp keys -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M38.5,43 L45.5,43 L45.5,62 C45.5,63.1 44.6,64 43.5,64 L40.5,64 C39.4,64 38.5,63.1 38.5,62 Z" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M50.5,43 L57.5,43 L57.5,62 C57.5,63.1 56.6,64 55.5,64 L52.5,64 C51.4,64 50.5,63.1 50.5,62 Z" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M62.5,43 L69.5,43 L69.5,62 C69.5,63.1 68.6,64 67.5,64 L64.5,64 C63.4,64 62.5,63.1 62.5,62 Z" />
+</vector>

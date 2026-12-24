@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="console_canvas">#0B0E14</color>
+    <color name="console_surface">#141923</color>
+    <color name="console_accent">#3B82F6</color>
+    <color name="console_emerald">#10B981</color>
+    <color name="console_light_canvas">#F3F5F9</color>
+    <color name="ic_launcher_bg">#0F172A</color>
+</resources>

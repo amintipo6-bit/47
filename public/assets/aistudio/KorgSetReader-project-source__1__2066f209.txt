@@ -1,0 +1,1134 @@
+KORG SET READER ANDROID PROJECT SOURCE BUNDLE
+Generated from KorgSetReader-Android-fixed(1).zip. Each section begins with its original relative path.
+
+==========================================================================================
+FILE: KorgSetReader-Android/settings.gradle.kts
+==========================================================================================
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "KorgSetReader"
+include(":app")
+
+==========================================================================================
+FILE: KorgSetReader-Android/build.gradle.kts
+==========================================================================================
+plugins {
+    id("com.android.application") version "8.7.3" apply false
+}
+
+==========================================================================================
+FILE: KorgSetReader-Android/gradle.properties
+==========================================================================================
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.enableJetifier=false
+android.nonTransitiveRClass=true
+
+==========================================================================================
+FILE: KorgSetReader-Android/gradle/wrapper/gradle-wrapper.properties
+==========================================================================================
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/build.gradle.kts
+==========================================================================================
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "com.korgsetreader.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.korgsetreader.app"
+        minSdk = 34
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        viewBinding = true
+    }
+}
+
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.activity:activity:1.9.3")
+    implementation("androidx.documentfile:documentfile:1.0.1")
+}
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/proguard-rules.pro
+==========================================================================================
+# Add project-specific ProGuard rules here if minification is enabled.
+-keep class com.korgsetreader.app.LegacyPasswordExtractor { *; }
+-keep class com.korgsetreader.app.Cp858Decoder { *; }
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/AndroidManifest.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.KorgSetReader">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/java/com/korgsetreader/app/MainActivity.java
+==========================================================================================
+package com.korgsetreader.app;
+
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PersistableBundle;
+import android.provider.OpenableColumns;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.documentfile.provider.DocumentFile;
+
+import com.korgsetreader.app.databinding.ActivityMainBinding;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Main screen for Korg SET Reader.
+ * Uses Android Storage Access Framework (SAF) for Android 14+ scoped storage compliance,
+ * decodes binary files using Cp858, runs LegacyPasswordExtractor, and supports sensitive clipboard copy.
+ */
+public class MainActivity extends AppCompatActivity {
+
+    private static final int MAX_FILE_BYTES = 64 * 1024 * 1024; // 64 MB safety guard
+    private static final int PREVIEW_CHAR_LIMIT = 2048;
+
+    private ActivityMainBinding binding;
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
+    private String currentPassword = "";
+
+    private final ActivityResultLauncher<String[]> pickFileLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) {
+                    processSingleFile(uri);
+                }
+            });
+
+    private final ActivityResultLauncher<Uri> pickFolderLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), treeUri -> {
+                if (treeUri != null) {
+                    processSetFolder(treeUri);
+                }
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        binding.btnPickFile.setOnClickListener(v ->
+                pickFileLauncher.launch(new String[] { "*/*" })
+        );
+
+        binding.btnPickFolder.setOnClickListener(v ->
+                pickFolderLauncher.launch(null)
+        );
+
+        binding.btnCopyPassword.setOnClickListener(v -> copyCurrentPassword());
+
+        String charsetSource = Cp858Decoder.isPlatformCharsetAvailable()
+                ? getString(R.string.charset_platform)
+                : getString(R.string.charset_embedded);
+        binding.tvCharsetInfo.setText(charsetSource);
+    }
+
+    @Override
+    protected void onDestroy() {
+        ioExecutor.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void processSingleFile(Uri uri) {
+        setLoadingState(true);
+        ioExecutor.execute(() -> {
+            String displayName = queryDisplayName(uri);
+            try {
+                byte[] bytes = readAllBytes(uri);
+                String cp858Text = Cp858Decoder.decode(bytes);
+                String preview = Cp858Decoder.toPrintablePreview(bytes, PREVIEW_CHAR_LIMIT);
+                LegacyPasswordExtractor.ExtractionResult result =
+                        LegacyPasswordExtractor.extract(bytes, cp858Text);
+
+                runOnUiThread(() -> showFileResult(displayName, bytes.length, preview, result));
+            } catch (IOException | IllegalStateException ex) {
+                runOnUiThread(() -> showError(ex.getMessage()));
+            }
+        });
+    }
+
+    private void processSetFolder(Uri treeUri) {
+        setLoadingState(true);
+        ioExecutor.execute(() -> {
+            DocumentFile root = DocumentFile.fromTreeUri(this, treeUri);
+            if (root == null || !root.isDirectory()) {
+                runOnUiThread(() -> showError(getString(R.string.error_invalid_folder)));
+                return;
+            }
+
+            DocumentFile target = findCandidateInSet(root);
+            if (target == null) {
+                runOnUiThread(() -> showError(getString(R.string.error_no_set_files)));
+                return;
+            }
+
+            try {
+                byte[] bytes = readAllBytes(target.getUri());
+                String cp858Text = Cp858Decoder.decode(bytes);
+                String preview = Cp858Decoder.toPrintablePreview(bytes, PREVIEW_CHAR_LIMIT);
+                LegacyPasswordExtractor.ExtractionResult result =
+                        LegacyPasswordExtractor.extract(bytes, cp858Text);
+                String label = root.getName() + "/" + target.getName();
+
+                runOnUiThread(() -> showFileResult(label, bytes.length, preview, result));
+            } catch (IOException | IllegalStateException ex) {
+                runOnUiThread(() -> showError(ex.getMessage()));
+            }
+        });
+    }
+
+    private DocumentFile findCandidateInSet(DocumentFile dir) {
+        DocumentFile[] children = dir.listFiles();
+        DocumentFile firstReadable = null;
+        for (DocumentFile file : children) {
+            if (file.isFile() && file.getName() != null) {
+                String upper = file.getName().toUpperCase(Locale.ROOT);
+                if (upper.contains("GLOBAL") || upper.endsWith(".KRS") || upper.endsWith(".SET")) {
+                    return file;
+                }
+                if (firstReadable == null) {
+                    firstReadable = file;
+                }
+            }
+        }
+        return firstReadable;
+    }
+
+    private byte[] readAllBytes(Uri uri) throws IOException {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                throw new IOException(getString(R.string.error_cannot_open));
+            }
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[16 * 1024];
+            int total = 0;
+            int read;
+            while ((read = in.read(chunk)) != -1) {
+                total += read;
+                if (total > MAX_FILE_BYTES) {
+                    throw new IllegalStateException(getString(R.string.error_file_too_large));
+                }
+                buffer.write(chunk, 0, read);
+            }
+            return buffer.toByteArray();
+        }
+    }
+
+    private String queryDisplayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameIndex >= 0) {
+                    return cursor.getString(nameIndex);
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return uri.getLastPathSegment() != null ? uri.getLastPathSegment() : "KORG_FILE";
+    }
+
+    private void setLoadingState(boolean loading) {
+        binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
+        binding.btnPickFile.setEnabled(!loading);
+        binding.btnPickFolder.setEnabled(!loading);
+        if (loading) {
+            binding.tvStatus.setText(R.string.status_reading);
+        }
+    }
+
+    private void showFileResult(
+            String fileName,
+            int byteLength,
+            String preview,
+            LegacyPasswordExtractor.ExtractionResult result
+    ) {
+        setLoadingState(false);
+        binding.tvFileName.setText(fileName);
+        binding.tvFileSize.setText(String.format(Locale.US, "%d bytes", byteLength));
+        binding.tvPreview.setText(preview);
+
+        if (result.status == LegacyPasswordExtractor.ExtractionResult.Status.FOUND) {
+            currentPassword = result.password;
+            binding.tvPassword.setText(currentPassword);
+            binding.btnCopyPassword.setEnabled(true);
+            binding.tvStatus.setText(result.message);
+        } else {
+            currentPassword = "";
+            binding.tvPassword.setText("—");
+            binding.btnCopyPassword.setEnabled(false);
+            binding.tvStatus.setText(result.message);
+        }
+    }
+
+    private void showError(String message) {
+        setLoadingState(false);
+        currentPassword = "";
+        binding.tvPassword.setText("—");
+        binding.btnCopyPassword.setEnabled(false);
+        binding.tvStatus.setText(message != null ? message : getString(R.string.error_generic));
+    }
+
+    private void copyCurrentPassword() {
+        if (currentPassword.isEmpty()) {
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            return;
+        }
+        ClipData clip = ClipData.newPlainText("Korg SET Password", currentPassword);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            PersistableBundle extras = new PersistableBundle();
+            extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+            clip.getDescription().setExtras(extras);
+        }
+        clipboard.setPrimaryClip(clip);
+        Toast.makeText(this, R.string.password_copied, Toast.LENGTH_SHORT).show();
+    }
+}
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/java/com/korgsetreader/app/Cp858Decoder.java
+==========================================================================================
+package com.korgsetreader.app;
+
+import java.nio.charset.Charset;
+import java.nio.charset.UnsupportedCharsetException;
+
+/**
+ * Decodes raw Korg SET bytes using IBM Code Page 858 (Cp858).
+ * Attempts the platform Charset first and falls back to an embedded,
+ * spec-accurate 256-entry Cp858 lookup table so Android 14+ devices
+ * missing ICU Cp858 still decode every byte identically (0xD5 -> '€').
+ */
+public final class Cp858Decoder {
+
+    private static final String CHARSET_NAME = "Cp858";
+    private static final char[] HIGH_TABLE = new char[] {
+        0x00C7, 0x00FC, 0x00E9, 0x00E2, 0x00E4, 0x00E0, 0x00E5, 0x00E7,
+        0x00EA, 0x00EB, 0x00E8, 0x00EF, 0x00EE, 0x00EC, 0x00C4, 0x00C5,
+        0x00C9, 0x00E6, 0x00C6, 0x00F4, 0x00F6, 0x00F2, 0x00FB, 0x00F9,
+        0x00FF, 0x00D6, 0x00DC, 0x00F8, 0x00A3, 0x00D8, 0x00D7, 0x0192,
+        0x00E1, 0x00ED, 0x00F3, 0x00FA, 0x00F1, 0x00D1, 0x00AA, 0x00BA,
+        0x00BF, 0x00AE, 0x00AC, 0x00BD, 0x00BC, 0x00A1, 0x00AB, 0x00BB,
+        0x2591, 0x2592, 0x2593, 0x2502, 0x2524, 0x00C1, 0x00C2, 0x00C0,
+        0x00A9, 0x2563, 0x2551, 0x2557, 0x255D, 0x00A2, 0x00A5, 0x2510,
+        0x2514, 0x2534, 0x252C, 0x251C, 0x2500, 0x253C, 0x00E3, 0x00C3,
+        0x255A, 0x2554, 0x2569, 0x2566, 0x2560, 0x2550, 0x256C, 0x00A4,
+        0x00F0, 0x00D0, 0x00CA, 0x00CB, 0x00C8, 0x20AC, 0x00CD, 0x00CE,
+        0x00CF, 0x2518, 0x250C, 0x2588, 0x2584, 0x00A6, 0x00CC, 0x2580,
+        0x00D3, 0x00DF, 0x00D4, 0x00D2, 0x00F5, 0x00D5, 0x00B5, 0x00FE,
+        0x00DE, 0x00DA, 0x00DB, 0x00D9, 0x00FD, 0x00DD, 0x00AF, 0x00B4,
+        0x00AD, 0x00B1, 0x2017, 0x00BE, 0x00B6, 0x00A7, 0x00F7, 0x00B8,
+        0x00B0, 0x00A8, 0x00B7, 0x00B9, 0x00B3, 0x00B2, 0x25A0, 0x00A0,
+    };
+
+    private static volatile Charset cachedCharset;
+    private static volatile boolean charsetChecked;
+
+    private Cp858Decoder() {
+    }
+
+    public static String decode(byte[] data) {
+        if (data == null || data.length == 0) {
+            return "";
+        }
+        return decode(data, 0, data.length);
+    }
+
+    public static String decode(byte[] data, int offset, int length) {
+        if (data == null || length <= 0 || offset < 0 || offset >= data.length) {
+            return "";
+        }
+        int safeLen = Math.min(length, data.length - offset);
+        Charset cp858 = resolvePlatformCharset();
+        if (cp858 != null) {
+            return new String(data, offset, safeLen, cp858);
+        }
+        return decodeWithTable(data, offset, safeLen);
+    }
+
+    public static String decodeWithTable(byte[] data, int offset, int length) {
+        int safeLen = Math.min(length, data.length - offset);
+        char[] out = new char[safeLen];
+        for (int i = 0; i < safeLen; i++) {
+            int b = data[offset + i] & 0xFF;
+            if (b < 0x80) {
+                out[i] = (char) b;
+            } else {
+                out[i] = HIGH_TABLE[b - 0x80];
+            }
+        }
+        return new String(out);
+    }
+
+    public static byte[] encodeWithTable(String text) {
+        if (text == null || text.isEmpty()) {
+            return new byte[0];
+        }
+        byte[] out = new byte[text.length()];
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch < 0x80) {
+                out[i] = (byte) ch;
+            } else {
+                int mapped = '?';
+                for (int j = 0; j < HIGH_TABLE.length; j++) {
+                    if (HIGH_TABLE[j] == ch) {
+                        mapped = j + 0x80;
+                        break;
+                    }
+                }
+                out[i] = (byte) mapped;
+            }
+        }
+        return out;
+    }
+
+    public static String toPrintablePreview(byte[] data, int maxChars) {
+        if (data == null || data.length == 0 || maxChars <= 0) {
+            return "";
+        }
+        int len = Math.min(data.length, maxChars);
+        StringBuilder sb = new StringBuilder(len);
+        for (int i = 0; i < len; i++) {
+            int b = data[i] & 0xFF;
+            if (b == 0x09 || b == 0x0A || b == 0x0D) {
+                sb.append((char) b);
+            } else if (b < 0x20 || b == 0x7F) {
+                sb.append('.');
+            } else if (b < 0x80) {
+                sb.append((char) b);
+            } else {
+                sb.append(HIGH_TABLE[b - 0x80]);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static Charset resolvePlatformCharset() {
+        if (!charsetChecked) {
+            synchronized (Cp858Decoder.class) {
+                if (!charsetChecked) {
+                    try {
+                        cachedCharset = Charset.forName(CHARSET_NAME);
+                    } catch (UnsupportedCharsetException ignored) {
+                        cachedCharset = null;
+                    }
+                    charsetChecked = true;
+                }
+            }
+        }
+        return cachedCharset;
+    }
+
+    public static boolean isPlatformCharsetAvailable() {
+        return resolvePlatformCharset() != null;
+    }
+}
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/java/com/korgsetreader/app/LegacyPasswordExtractor.java
+==========================================================================================
+package com.korgsetreader.app;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Exact legacy extraction path recovered from the supplied filereader.jar:
+ * openkorg.getpw() reads five Cp858 lines and extracts line 3 from char 20
+ * to the next NUL; Dictionary_Demo.getph() translates each character using
+ * the original substitution dictionary.
+ */
+public final class LegacyPasswordExtractor {
+
+    public static final class ExtractionResult {
+        public enum Status { FOUND, NOT_FOUND, PENDING_JAVA }
+        public final Status status;
+        public final String password;
+        public final String message;
+        public final int offset;
+
+        private ExtractionResult(Status status, String password, String message, int offset) {
+            this.status = status;
+            this.password = password;
+            this.message = message;
+            this.offset = offset;
+        }
+        public static ExtractionResult success(String password, int offset) {
+            return new ExtractionResult(Status.FOUND, password,
+                    "تم استخراج كلمة السر بالطريقة الأصلية", offset);
+        }
+        public static ExtractionResult notFound(String message) {
+            return new ExtractionResult(Status.NOT_FOUND, "", message, -1);
+        }
+        public static ExtractionResult pendingJava(String message) {
+            return new ExtractionResult(Status.PENDING_JAVA, "", message, -1);
+        }
+    }
+
+    private static final Map<Character, String> LEGACY_MAP = createMap();
+
+    private LegacyPasswordExtractor() {}
+
+    private static Map<Character, String> createMap() {
+        Map<Character, String> map = new HashMap<>();
+        map.put("â", "A");
+        map.put("Ç", "B");
+        map.put("ü", "C");
+        map.put("å", "D");
+        map.put("ç", "E");
+        map.put("ä", "F");
+        map.put("à", "G");
+        map.put("è", "H");
+        map.put("ï", "I");
+        map.put("ê", "J");
+        map.put("ë", "K");
+        map.put("Ä", "L");
+        map.put("Å", "M");
+        map.put("î", "N");
+        map.put("ì", "O");
+        map.put("Æ", "P");
+        map.put("ô", "Q");
+        map.put("É", "R");
+        map.put("æ", "S");
+        map.put("û", "T");
+        map.put("ù", "U");
+        map.put("ö", "V");
+        map.put("ò", "W");
+        map.put("Ü", "X");
+        map.put("ø", "Y");
+        map.put("ÿ", "Z");
+        map.put("ú", "a");
+        map.put("á", "b");
+        map.put("í", "c");
+        map.put("ª", "d");
+        map.put("º", "e");
+        map.put("ñ", "f");
+        map.put("Ñ", "g");
+        map.put("¬", "h");
+        map.put("½", "i");
+        map.put("¿", "j");
+        map.put("®", "k");
+        map.put("«", "l");
+        map.put("»", "m");
+        map.put("¼", "n");
+        map.put("¡", "o");
+        map.put("▓", "p");
+        map.put("│", "q");
+        map.put("░", "r");
+        map.put("▒", "s");
+        map.put("Â", "t");
+        map.put("À", "u");
+        map.put("┤", "v");
+        map.put("Á", "w");
+        map.put("║", "x");
+        map.put("╗", "y");
+        map.put("©", "z");
+        map.put("‗", "0");
+        map.put("¾", "1");
+        map.put("­", "2");
+        map.put("±", "3");
+        map.put("÷", "4");
+        map.put("¸", "5");
+        map.put("¶", "6");
+        map.put("§", "7");
+        map.put("·", "8");
+        map.put("¹", "9");
+        map.put("╝", "~");
+        map.put("Ò", "!");
+        map.put("é", "@");
+        map.put("ß", "#");
+        map.put("µ", "$");
+        map.put("þ", "%");
+        map.put("£", "^");
+        map.put("õ", "&");
+        map.put("Þ", "*");
+        map.put("Û", "(");
+        map.put("Ù", ")");
+        map.put("Ø", "_");
+        map.put("Ú", "+");
+        map.put("e", "ا");
+        map.put("j", "ب");
+        map.put("h", "ت");
+        map.put("i", "ث");
+        map.put("n", "ج");
+        map.put("o", "ح");
+        map.put("l", "خ");
+        map.put("m", "د");
+        map.put("r", "ذ");
+        map.put("s", "ر");
+        map.put("p", "ز");
+        map.put("q", "س");
+        map.put("v", "ش");
+        map.put("w", "ص");
+        map.put("t", "ض");
+        map.put("u", "ط");
+        map.put("z", "ظ");
+        map.put("{", "ع");
+        map.put("x", "غ");
+        map.put("C", "ف");
+        map.put("@", "ق");
+        map.put("A", "ك");
+        map.put("F", "ل");
+        map.put("G", "م");
+        map.put("D", "ن");
+        map.put("E", "ه");
+        map.put("J", "و");
+        map.put("H", "ي");
+        map.put("K", "ى");
+        map.put("Ô", "darag");
+        return map;
+    }
+
+    public static ExtractionResult extract(byte[] rawBytes, String cp858Text) {
+        if (rawBytes == null || rawBytes.length == 0 || cp858Text == null) {
+            return ExtractionResult.notFound("الملف فارغ أو غير قابل للقراءة.");
+        }
+        try (BufferedReader reader = new BufferedReader(new StringReader(cp858Text))) {
+            String[] header = new String[5];
+            for (int i = 0; i < 5; i++) {
+                header[i] = reader.readLine();
+            }
+            String encodedLine = header[2];
+            if (encodedLine == null || encodedLine.length() < 20) {
+                return ExtractionResult.notFound("بنية الملف لا تطابق صيغة البرنامج القديم.");
+            }
+            int nul = encodedLine.indexOf('\\0', 20);
+            if (nul < 0) {
+                return ExtractionResult.notFound("لم يتم العثور على نهاية حقل الرمز في الموضع المتوقع.");
+            }
+            String encoded = encodedLine.substring(20, nul);
+            StringBuilder decoded = new StringBuilder();
+            for (int i = 0; i < encoded.length(); i++) {
+                String value = LEGACY_MAP.get(encoded.charAt(i));
+                // The original Arrays.toString(...).replace("darag","").replace("null","")
+                // removes both the special marker and unmapped characters.
+                if (value != null && !value.equals("darag")) {
+                    decoded.append(value);
+                }
+            }
+            if (decoded.length() == 0) {
+                return ExtractionResult.notFound("لم يتم استخراج رمز من هذا الملف.");
+            }
+            return ExtractionResult.success(decoded.toString(), 20);
+        } catch (IOException impossible) {
+            return ExtractionResult.notFound("تعذر تحليل الملف.");
+        }
+    }
+}
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/layout/activity_main.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface_canvas"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/tvAppTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/ink_primary"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCharsetInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/charset_embedded"
+            android:textColor="@color/ink_secondary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPickFile"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:text="@string/btn_pick_file"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPickFolder"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="@string/btn_pick_folder"
+                app:cornerRadius="10dp" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/progressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            app:cardBackgroundColor="@color/surface_card"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/border_hairline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_password"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="monospace"
+                    android:text="—"
+                    android:textColor="@color/ink_primary"
+                    android:textDirection="ltr"
+                    android:textIsSelectable="true"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/status_idle"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCopyPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="14dp"
+                    android:enabled="false"
+                    android:text="@string/btn_copy_password"
+                    app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/surface_card"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/border_hairline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_selected_file"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvFileName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/file_none"
+                    android:textColor="@color/ink_primary"
+                    android:textDirection="ltr"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvFileSize"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="monospace"
+                    android:text="0 bytes"
+                    android:textColor="@color/ink_secondary"
+                    android:textDirection="ltr"
+                    android:textSize="12sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="14dp"
+                    android:background="@color/border_hairline" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_preview"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="13sp" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <TextView
+                        android:id="@+id/tvPreview"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@color/surface_canvas"
+                        android:fontFamily="monospace"
+                        android:padding="12dp"
+                        android:text="@string/preview_empty"
+                        android:textColor="@color/ink_primary"
+                        android:textDirection="ltr"
+                        android:textIsSelectable="true"
+                        android:textSize="12sp" />
+                </HorizontalScrollView>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/values/strings.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Korg SET Reader</string>
+    <string name="charset_platform">الترميز النشط: Cp858 (النظام)</string>
+    <string name="charset_embedded">الترميز النشط: Cp858 (جدول مدمج مطابق لـ IBM858)</string>
+    <string name="btn_pick_file">اختيار ملف</string>
+    <string name="btn_pick_folder">اختيار مجلد SET</string>
+    <string name="btn_copy_password">نسخ كلمة السر</string>
+    <string name="label_password">كلمة السر المستخرجة</string>
+    <string name="label_selected_file">الملف المحدد</string>
+    <string name="label_preview">معاينة النص (Cp858)</string>
+    <string name="file_none">لم يتم اختيار ملف بعد</string>
+    <string name="preview_empty">سيظهر هنا جزء من الملف مفكوكاً بترميز Cp858 بعد الاختيار.</string>
+    <string name="status_idle">اختر ملفاً أو مجلد Korg SET لبدء القراءة.</string>
+    <string name="status_reading">جارٍ قراءة الملف بترميز Cp858...</string>
+    <string name="password_copied">تم نسخ كلمة السر إلى الحافظة.</string>
+    <string name="error_cannot_open">تعذر فتح الملف المحدد.</string>
+    <string name="error_invalid_folder">المجلد المختار غير صالح.</string>
+    <string name="error_no_set_files">لا يحتوي المجلد على ملفات قابلة للقراءة.</string>
+    <string name="error_file_too_large">حجم الملف يتجاوز الحد الآمن (64 ميجابايت).</string>
+    <string name="error_generic">حدث خطأ غير متوقع أثناء قراءة الملف.</string>
+</resources>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/values-en/strings.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Korg SET Reader</string>
+    <string name="charset_platform">Encoding: Cp858 (Platform)</string>
+    <string name="charset_embedded">Encoding: Cp858 (Embedded IBM858 table)</string>
+    <string name="btn_pick_file">Choose File</string>
+    <string name="btn_pick_folder">Choose SET Folder</string>
+    <string name="btn_copy_password">Copy Password</string>
+    <string name="label_password">Extracted Password</string>
+    <string name="label_selected_file">Selected File</string>
+    <string name="label_preview">Cp858 Preview</string>
+    <string name="file_none">No file selected yet</string>
+    <string name="preview_empty">A Cp858 decoded preview will appear here after selecting a file.</string>
+    <string name="status_idle">Choose a Korg SET file or folder to start reading.</string>
+    <string name="status_reading">Reading file with Cp858 encoding...</string>
+    <string name="password_copied">Password copied to clipboard.</string>
+    <string name="error_cannot_open">Unable to open the selected file.</string>
+    <string name="error_invalid_folder">Selected folder is invalid.</string>
+    <string name="error_no_set_files">No readable files found in the selected folder.</string>
+    <string name="error_file_too_large">File exceeds the 64 MB safety limit.</string>
+    <string name="error_generic">An unexpected error occurred while reading the file.</string>
+</resources>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/values/colors.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="surface_canvas">#F5F6F8</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="border_hairline">#DDE1E8</color>
+    <color name="ink_primary">#111827</color>
+    <color name="ink_secondary">#525B6B</color>
+    <color name="accent_blue">#1D4ED8</color>
+    <color name="ic_launcher_bg">#111827</color>
+</resources>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/values/themes.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.KorgSetReader" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="android:statusBarColor">@color/surface_canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/drawable/ic_launcher_background.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#111827"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/drawable/ic_launcher_foreground.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,34h52v40h-52z" />
+    <path
+        android:fillColor="#111827"
+        android:pathData="M39,34h6v24h-6zM51,34h6v24h-6zM63,34h6v24h-6z" />
+    <path
+        android:fillColor="#1D4ED8"
+        android:pathData="M28,69h52v5h-52z" />
+</vector>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/xml/backup_rules.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content />
+
+==========================================================================================
+FILE: KorgSetReader-Android/app/src/main/res/xml/data_extraction_rules.xml
+==========================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup />
+</data-extraction-rules>
+
+==========================================================================================
+FILE: KorgSetReader-Android/.github/workflows/build-apk.yml
+==========================================================================================
+name: Build Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KorgSetReader-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+==========================================================================================
+FILE: KorgSetReader-Android/.gitignore
+==========================================================================================
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+captures/
+
+==========================================================================================
+FILE: KorgSetReader-Android/README.md
+==========================================================================================
+# Korg SET Reader (Android 14+ / API 34-35)
+
+مشروع Android أصلي بلغة Java ومتوافق مع Android 14 وما فوق باستخدام **Storage Access Framework (SAF)** دون أذونات تخزين قديمة، مع مفكّك ترميز **Cp858** مدمج بالكامل (يضمن عمل `0xD5 -> €` حتى على الأجهزة التي لا توفر `Charset.forName("Cp858")`).
+
+## البناء إلى APK عبر Android Studio
+1. فك ضغط المشروع وافتح المجلد في **Android Studio**.
+2. انتظر مزامنة Gradle (يتطلب JDK 17 و Android SDK 35).
+3. تم تضمين خوارزمية الاستخراج القديمة المستخرجة من `filereader.jar` داخل `LegacyPasswordExtractor.java`.
+4. من القائمة: **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+
+## البناء السحابي بدون Android Studio (GitHub Actions)
+1. ارفع محتوى هذا المجلد إلى مستودع GitHub.
+2. افتح تبويب **Actions** وشغّل Workflow باسم **Build Debug APK**.
+3. حمّل ملف `app-debug.apk` مباشرة من قسم Artifacts.

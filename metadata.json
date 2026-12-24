@@ -1,0 +1,6 @@
+{
+  "name": "Korg SET Reader",
+  "description": "قارئ ملفات Korg SET مع فك ترميز Cp858 واستخراج كلمة السر بالطريقة الأصلية",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
