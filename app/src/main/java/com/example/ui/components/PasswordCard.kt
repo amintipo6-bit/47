@@ -260,7 +260,7 @@ fun PasswordCard(
                 modifier = Modifier.testTag("status_message_text")
             )
 
-            if (extraction != null && status is ReaderStatus.Loaded) {
+            if (extraction != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = consoleColors.subtleDivider)
                 Spacer(modifier = Modifier.height(10.dp))
